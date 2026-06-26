@@ -53,7 +53,12 @@ export const resolveABTestURL = async ({
       }
     }
 
-    console.log("Found test variant", testVariants[i]);
+    // Guard against floating-point edge case where random === total weight:
+    // the loop above falls through with i === weights.length, causing
+    // testVariants[i] to be undefined. Clamp to last valid index.
+    if (i >= testVariants.length) {
+      i = testVariants.length - 1;
+    }
 
     return testVariants[i].url;
   } catch (e) {

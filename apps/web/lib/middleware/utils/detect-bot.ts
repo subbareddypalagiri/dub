@@ -3,6 +3,13 @@ import { userAgent } from "next/server";
 import { IP_BOTS, IP_RANGES_BOTS, REFERRER_BOTS, UA_BOTS } from "./bots-list";
 import { isIpInRange } from "./is-ip-in-range";
 
+// Pre-compile bot detection regexes once at module load to avoid per-request
+// RegExp construction overhead (UA_BOTS list has ~100 entries).
+const COMPILED_UA_BOTS = UA_BOTS.map((bot) => new RegExp(bot, "i"));
+const COMPILED_REFERRER_BOTS = REFERRER_BOTS.map(
+  (bot) => new RegExp(bot, "i"),
+);
+
 // UA fragments that look like a bot pattern but aren't – e.g. Instagram's
 // in-app webview on Pixel devices appends "Google/google" in its device
 // descriptor, which would otherwise trip the generic "google" entry in UA_BOTS
@@ -23,7 +30,7 @@ export const detectBot = (req: Request) => {
   // Check ua
   const ua = userAgent(req);
 
-  if (ua) {
+  if (ua && ua.ua) {
     const isKnownFalsePositive = UA_FALSE_POSITIVES.some((pattern) =>
       pattern.test(ua.ua),
     );
@@ -33,16 +40,13 @@ export const detectBot = (req: Request) => {
     );
     return (
       (!isKnownFalsePositive && ua.isBot) ||
-      UA_BOTS.some((bot) => new RegExp(bot, "i").test(sanitizedUa))
+      COMPILED_UA_BOTS.some((botRegex) => botRegex.test(sanitizedUa))
     );
   }
 
   // Check referer
   const referer = req.headers.get("referer");
-  if (
-    referer &&
-    REFERRER_BOTS.some((bot) => new RegExp(bot, "i").test(referer))
-  ) {
+  if (referer && COMPILED_REFERRER_BOTS.some((botRegex) => botRegex.test(referer))) {
     return true;
   }
 

@@ -58,8 +58,6 @@ export const getFinalUrl = (
 
   // for AppsFlyer tracking links
   if (isAppsFlyerTrackingUrl(url)) {
-    const { ua } = userAgent(req);
-    const ip = process.env.VERCEL === "1" ? ipAddress(req) : LOCALHOST_IP;
 
     // set hardcoded query params
     urlObj.searchParams.set("pid", "dubinc_int");
